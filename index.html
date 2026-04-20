@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康知識小學堂</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --error-color: #f44336;
+            --bg-color: #f0f2f5;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #quiz-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 60px;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #f8f8f8;
+            border-color: var(--secondary-color);
+        }
+
+        button.correct {
+            background-color: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        button.wrong {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        #score-screen {
+            display: none;
+        }
+
+        .btn-restart {
+            margin-top: 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="game-screen">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div id="question-num">第 1 / 5 題</div>
+        <div class="question" id="question-text">載入中...</div>
+        <div class="options-grid" id="options-container"></div>
+    </div>
+
+    <div id="score-screen">
+        <h2>測驗完成！</h2>
+        <p style="font-size: 2rem; color: var(--primary-color);">得分: <span id="final-score">0</span></p>
+        <p id="feedback-text"></p>
+        <button class="btn-restart" onclick="restartGame()">再玩一次</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            q: "成人每天建議的最少飲水量（毫升）通常如何計算？",
+            a: ["體重(kg) x 10", "體重(kg) x 30", "體重(kg) x 100", "固定 5000ml"],
+            correct: 1
+        },
+        {
+            q: "下列哪種維生素可以透過曬太陽來幫助人體合成？",
+            a: ["維生素 A", "維生素 B12", "維生素 C", "維生素 D"],
+            correct: 3
+        },
+        {
+            q: "正常的成年人在靜止狀態下，每分鐘心跳大約幾次？",
+            a: ["30-50次", "60-100次", "120-150次", "180-200次"],
+            correct: 1
+        },
+        {
+            q: "為了心血管健康，建議每天攝取的鹽分不應超過多少克？",
+            a: ["6克", "15克", "25克", "50克"],
+            correct: 0
+        },
+        {
+            q: "「天天五蔬果」是指每天要吃幾份蔬菜和水果？",
+            a: ["3份蔬菜+2份水果", "5份蔬菜+5份水果", "1份蔬菜+4份水果", "全部吃水果即可"],
+            correct: 0
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let canClick = true;
+
+    const qText = document.getElementById('question-text');
+    const optContainer = document.getElementById('options-container');
+    const progFill = document.getElementById('progress-fill');
+    const qNumText = document.getElementById('question-num');
+
+    function loadQuestion() {
+        canClick = true;
+        const currentQ = quizData[currentIdx];
+        qText.innerText = currentQ.q;
+        qNumText.innerText = `第 ${currentIdx + 1} / ${quizData.length} 題`;
+        progFill.style.width = `${(currentIdx / quizData.length) * 100}%`;
+        
+        optContainer.innerHTML = '';
+        currentQ.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(i, btn);
+            optContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, btn) {
+        if (!canClick) return;
+        canClick = false;
+
+        const correct = quizData[currentIdx].correct;
+        const allBtns = optContainer.querySelectorAll('button');
+
+        if (selected === correct) {
+            score += 20;
+            btn.classList.add('correct');
+        } else {
+            btn.classList.add('wrong');
+            allBtns[correct].classList.add('correct');
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if (currentIdx < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 1200);
+    }
+
+    function showResults() {
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('score-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+        
+        let feedback = "";
+        if (score >= 100) feedback = "太厲害了！你是健康達人！";
+        else if (score >= 60) feedback = "表現不錯，繼續保持健康生活！";
+        else feedback = "要多留意健康資訊喔，加油！";
+        
+        document.getElementById('feedback-text').innerText = feedback;
+    }
+
+    function restartGame() {
+        score = 0;
+        currentIdx = 0;
+        document.getElementById('game-screen').style.display = 'block';
+        document.getElementById('score-screen').style.display = 'none';
+        loadQuestion();
+    }
+
+    // 初始化
+    loadQuestion();
+</script>
+
+</body>
+</html>
